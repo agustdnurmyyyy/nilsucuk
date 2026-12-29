@@ -10,43 +10,39 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0d1015;
+      background: #0b0e14;
       display: grid;
       place-items: center;
       cursor: pointer;
     }
     canvas {
       display: block;
+      width: 100vw;
+      height: 100vh;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
     .quote {
       position: fixed;
       left: 50%;
-      bottom: 34px;
+      bottom: 32px;
       transform: translateX(-50%);
-      width: min(92vw, 760px);
+      width: min(92vw, 780px);
       text-align: center;
       font-family: Georgia, "Times New Roman", serif;
       font-style: italic;
-      font-size: clamp(16px, 2.4vw, 22px);
+      font-size: clamp(16px, 2.3vw, 22px);
       line-height: 1.5;
       letter-spacing: 0.03em;
       color: #fff6dc;
-      text-shadow: 0 0 18px rgba(255, 224, 130, 0.42);
+      text-shadow: 0 0 18px rgba(255, 224, 130, 0.45);
       pointer-events: none;
       opacity: 0;
       animation: softAppear 3.2s ease-out 0.8s forwards;
     }
     @keyframes softAppear {
-      0% {
-        opacity: 0;
-        transform: translateX(-50%) translateY(10px);
-      }
-      100% {
-        opacity: 0.94;
-        transform: translateX(-50%) translateY(0);
-      }
+      0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+      100% { opacity: 0.95; transform: translateX(-50%) translateY(0); }
     }
   </style>
 </head>
@@ -58,19 +54,19 @@
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
-    // Tek bir piksel karesinin boyutu
     const PIXEL_SIZE = 1;
-
     let cols = 0, rows = 0;
+    let scale = 1;
     let pulse = 0;
     let gust = 0;
 
     function resize() {
-      cols = Math.ceil(window.innerWidth / PIXEL_SIZE);
-      rows = Math.ceil(window.innerHeight / PIXEL_SIZE);
-      canvas.width = cols * PIXEL_SIZE;
-      canvas.height = rows * PIXEL_SIZE;
+      cols = Math.max(1, Math.floor(window.innerWidth / PIXEL_SIZE));
+      rows = Math.max(1, Math.floor(window.innerHeight / PIXEL_SIZE));
+      canvas.width = cols;
+      canvas.height = rows;
       ctx.imageSmoothingEnabled = false;
+      scale = Math.max(0.75, Math.min(cols / 540, rows / 760) * 1.15);
     }
     resize();
     window.addEventListener("resize", resize);
@@ -80,80 +76,83 @@
       gust = 1.0;
     });
 
-    // Yazının yavaş yavaş belirmesi (harf harf akış)
     const quoteEl = document.getElementById("quote");
     const quoteText = "𝐸𝑡 𝑡𝑢 𝑒𝑠 𝑢𝑛 𝑏𝑒𝑎𝑢 𝑠𝑜𝑢𝑣𝑒𝑛𝑖𝑟 𝑞𝑢𝑖 𝑛𝑒 𝑣𝑖𝑒𝑖𝑙𝑙𝑖𝑟𝑎 𝑗𝑎𝑚𝑎𝑖𝑠 𝑑𝑎𝑛𝑠 𝑚𝑜𝑛 𝑒𝑠𝑝𝑟𝑖𝑡";
     const chars = Array.from(quoteText);
     let charIndex = 0;
-
     function typeQuote() {
       if (charIndex < chars.length) {
         quoteEl.textContent += chars[charIndex];
         charIndex++;
-        setTimeout(typeQuote, 55); // Harf hızı (daha yavaş için 80-100 yapabilirsin)
+        setTimeout(typeQuote, 55);
       }
     }
     setTimeout(typeQuote, 900);
 
-    function px(x, y, color) {
+    function px(x, y, color, w = 1, h = 1) {
       const ix = Math.round(x);
       const iy = Math.round(y);
-      if (ix < 0 || ix >= cols || iy < 0 || iy >= rows) return;
+      const iw = Math.max(1, Math.round(w));
+      const ih = Math.max(1, Math.round(h));
+      if (ix + iw < 0 || ix >= cols || iy + ih < 0 || iy >= rows) return;
       ctx.fillStyle = color;
-      ctx.fillRect(ix * PIXEL_SIZE, iy * PIXEL_SIZE, PIXEL_SIZE, PIXEL_SIZE);
+      ctx.fillRect(ix, iy, iw, ih);
     }
 
-    const LEAF_PALETTE = ["#102a1d", "#18422d", "#246141", "#35875b", "#4fa876", "#74c995"];
-    const STEM_PALETTE = ["#1c4d34", "#2a704c", "#429668"];
-    const BELL_PALETTE = ["#d8cfb8", "#ede5ce", "#fff9e6", "#ffffff"];
-    const GLOW_PALETTE = ["rgba(255, 224, 130, 0.08)", "rgba(255, 232, 150, 0.16)", "rgba(255, 240, 175, 0.28)"];
-    const RIBBON_PALETTE = ["#8c4f63", "#b86b84", "#de90a9", "#f5c1d1", "#ffe0ea"];
+    const LEAF_PALETTE = ["#0d2218", "#163826", "#215338", "#2f734e", "#449969", "#65bd88"];
+    const STEM_PALETTE = ["#153b28", "#235c3f", "#3a825a"];
+    const BELL_PALETTE = ["#cfc2a7", "#ebe0c7", "#fff7e0", "#ffffff"];
+    const GLOW_PALETTE = ["rgba(255, 219, 122, 0.09)", "rgba(255, 229, 145, 0.18)", "rgba(255, 242, 185, 0.30)"];
+    const RIBBON_PALETTE = ["#874b5f", "#b36680", "#d98ca6", "#f2bfd0", "#ffe3ec"];
 
-    const particles = Array.from({ length: 55 }, () => ({
-      x: Math.random() * 1,
-      y: Math.random() * 1,
-      speed: 0.00018 + Math.random() * 0.00045,
+    const particles = Array.from({ length: 65 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 0.00016 + Math.random() * 0.0004,
       phase: Math.random() * Math.PI * 2,
-      size: Math.random() > 0.7 ? 2 : 1
+      size: Math.random() > 0.75 ? 3 : 2
     }));
 
     const stems = [
-      { angle: -0.46, len: 0.24, bells: 6, delay: 0.0 },
-      { angle: -0.29, len: 0.29, bells: 7, delay: 0.28 },
-      { angle: -0.14, len: 0.34, bells: 8, delay: 0.55 },
-      { angle:  0.00, len: 0.36, bells: 9, delay: 0.85 },
-      { angle:  0.15, len: 0.33, bells: 8, delay: 1.12 },
-      { angle:  0.30, len: 0.28, bells: 7, delay: 1.4 },
-      { angle:  0.46, len: 0.23, bells: 6, delay: 1.65 }
+      { angle: -0.44, len: 185, bells: 6, delay: 0.0 },
+      { angle: -0.27, len: 225, bells: 7, delay: 0.25 },
+      { angle: -0.12, len: 260, bells: 8, delay: 0.5 },
+      { angle:  0.00, len: 280, bells: 9, delay: 0.8 },
+      { angle:  0.13, len: 255, bells: 8, delay: 1.05 },
+      { angle:  0.28, len: 220, bells: 7, delay: 1.3 },
+      { angle:  0.44, len: 180, bells: 6, delay: 1.55 }
     ];
 
     function drawPixelLeaf(cx, by, angle, length, maxWidth, sway) {
       const a = angle + sway;
       const cos = Math.cos(a);
       const sin = Math.sin(a);
+      const step = Math.max(1, scale * 0.9);
 
-      for (let t = 0; t <= length; t += 0.8) {
+      for (let t = 0; t <= length; t += step) {
         const frac = t / length;
-        const w = Math.sin(Math.pow(frac, 0.78) * Math.PI) * maxWidth;
-        const spineX = cx + sin * t;
-        const spineY = by - cos * t;
+        const w = Math.sin(Math.pow(frac, 0.72) * Math.PI) * maxWidth;
+        const curve = Math.pow(frac, 1.6) * maxWidth * 0.35;
+        const spineX = cx + sin * t + cos * curve;
+        const spineY = by - cos * t + sin * curve;
 
-        for (let s = -w; s <= w; s += 0.8) {
+        for (let s = -w; s <= w; s += step) {
           const lx = spineX + cos * s;
           const ly = spineY + sin * s;
           const edgeDist = Math.abs(s) / (w + 0.001);
-          const vein = (Math.floor(t + Math.abs(s) * 1.4) % 7 === 0) ? -1 : 0;
+          const vein = (Math.floor((t + Math.abs(s) * 1.5) / Math.max(1, scale)) % 8 === 0) ? -1 : 0;
+
           let shade = 2;
           if (frac < 0.25) shade = 0;
-          else if (frac < 0.5) shade = 1;
-          else if (frac < 0.8) shade = 3;
+          else if (frac < 0.55) shade = 1;
+          else if (frac < 0.82) shade = 3;
           else shade = 4;
 
-          if (edgeDist < 0.14) shade = Math.min(5, shade + 1);
-          else if (edgeDist > 0.82) shade = Math.max(0, shade - 1);
+          if (edgeDist < 0.12) shade = Math.min(5, shade + 1);
+          else if (edgeDist > 0.84) shade = Math.max(0, shade - 1);
           shade = Math.max(0, Math.min(5, shade + vein));
 
-          px(lx, ly, LEAF_PALETTE[shade]);
+          px(lx, ly, LEAF_PALETTE[shade], step, step);
         }
       }
     }
@@ -172,22 +171,24 @@
     ];
 
     function drawPixelBell(bx, by, glow, flip) {
-      const rMax = Math.round(7 + glow * 7);
-      for (let dy = -rMax; dy <= rMax; dy++) {
-        for (let dx = -rMax; dx <= rMax; dx++) {
+      const bScale = Math.max(2.6, scale * 3.1);
+      const rMax = Math.round((8 + glow * 8) * scale);
+
+      for (let dy = -rMax; dy <= rMax; dy += 2) {
+        for (let dx = -rMax; dx <= rMax; dx += 2) {
           const d = Math.hypot(dx, dy);
-          if (d < rMax && ((dx + dy) & 1) === 0) {
-            if (d < rMax * 0.45 && glow > 0.2) px(bx + dx, by + dy, GLOW_PALETTE[2]);
-            else if (d < rMax * 0.72) px(bx + dx, by + dy, GLOW_PALETTE[1]);
-            else px(bx + dx, by + dy, GLOW_PALETTE[0]);
+          if (d < rMax && ((dx + dy) & 2) === 0) {
+            if (d < rMax * 0.45 && glow > 0.2) px(bx + dx, by + dy, GLOW_PALETTE[2], 2, 2);
+            else if (d < rMax * 0.72) px(bx + dx, by + dy, GLOW_PALETTE[1], 2, 2);
+            else px(bx + dx, by + dy, GLOW_PALETTE[0], 2, 2);
           }
         }
       }
 
       const h = bellMask.length;
       const w = bellMask[0].length;
-      const ox = Math.round(bx - w / 2);
-      const oy = Math.round(by - h / 2);
+      const ox = bx - (w * bScale) / 2;
+      const oy = by - (h * bScale) / 2;
 
       for (let r = 0; r < h; r++) {
         for (let c = 0; c < w; c++) {
@@ -195,55 +196,56 @@
           if (ch === ".") continue;
           let idx = parseInt(ch, 10);
           if (glow > 0.55 && idx < 3) idx++;
-          px(ox + c, oy + r, BELL_PALETTE[idx]);
+          px(ox + c * bScale, oy + r * bScale, BELL_PALETTE[idx], bScale, bScale);
         }
       }
     }
 
     function drawPixelRibbon(cx, ry) {
-      for (let i = 0; i < 24; i++) {
-        const lx = cx - 4 - i * 0.65;
-        const rx = cx + 4 + i * 0.65;
-        const y = ry + 3 + i;
-        const w = i > 18 ? 4 - (i - 18) * 0.5 : 4;
-        for (let k = -w; k <= w; k++) {
-          const shade = k < -1 ? 0 : k > 1 ? 2 : 1;
-          px(lx + k, y, RIBBON_PALETTE[shade]);
-          px(rx + k, y, RIBBON_PALETTE[shade]);
+      const rScale = Math.max(2.2, scale * 2.6);
+
+      for (let i = 0; i < 28; i++) {
+        const lx = cx - (4 + i * 0.75) * rScale;
+        const rx = cx + (4 + i * 0.75) * rScale;
+        const y = ry + (3 + i * 1.15) * rScale;
+        const w = (i > 20 ? 4.5 - (i - 20) * 0.45 : 4.5) * rScale;
+        for (let k = -w; k <= w; k += rScale) {
+          const shade = k < -w * 0.35 ? 0 : k > w * 0.35 ? 2 : 1;
+          px(lx + k, y, RIBBON_PALETTE[shade], rScale, rScale);
+          px(rx + k, y, RIBBON_PALETTE[shade], rScale, rScale);
         }
       }
 
-      for (let side of [-1, 1]) {
+      for (const side of [-1, 1]) {
         for (let a = 0; a < Math.PI * 2; a += 0.14) {
-          for (let r = 2; r <= 9; r += 0.9) {
-            const x = cx + side * 8 + Math.cos(a) * r * 1.1;
-            const y = ry + Math.sin(a) * r * 0.68;
-            const shade = y < ry - 2 ? 4 : y < ry + 1 ? 3 : 2;
-            px(x, y, RIBBON_PALETTE[shade]);
+          for (let r = 2.5; r <= 9.5; r += 1.1) {
+            const x = cx + side * 8.5 * rScale + Math.cos(a) * r * 1.15 * rScale;
+            const y = ry + Math.sin(a) * r * 0.72 * rScale;
+            const shade = y < ry - 2 * rScale ? 4 : y < ry + rScale ? 3 : 2;
+            px(x, y, RIBBON_PALETTE[shade], rScale, rScale);
           }
         }
       }
 
-      for (let dy = -3; dy <= 3; dy++) {
-        for (let dx = -3; dx <= 3; dx++) {
-          const shade = dy < 0 ? 3 : dy === 0 ? 2 : 1;
-          px(cx + dx, ry + dy, RIBBON_PALETTE[shade]);
+      for (let dy = -3.5 * rScale; dy <= 3.5 * rScale; dy += rScale) {
+        for (let dx = -3.5 * rScale; dx <= 3.5 * rScale; dx += rScale) {
+          const shade = dy < -rScale ? 3 : dy < rScale ? 2 : 1;
+          px(cx + dx, ry + dy, RIBBON_PALETTE[shade], rScale, rScale);
         }
       }
     }
 
     function render(t) {
       const time = t * 0.001;
-      ctx.fillStyle = "#0d1015";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0b0e14";
+      ctx.fillRect(0, 0, cols, rows);
 
       pulse *= 0.96;
       gust *= 0.97;
 
-      const cx = Math.floor(cols / 2);
-      const baseY = Math.floor(rows * 0.74);
-      const minDim = Math.min(cols, rows);
-      const baseSway = Math.sin(time * 1.35) * 0.045 + gust * 0.14;
+      const cx = cols / 2;
+      const baseY = rows * 0.72;
+      const baseSway = Math.sin(time * 1.35) * 0.04 + gust * 0.12;
 
       for (const p of particles) {
         p.y -= p.speed * 16;
@@ -253,40 +255,37 @@
         const blink = Math.sin(time * 2.5 + p.phase);
         if (blink > -0.2) {
           const col = blink > 0.55 ? "#fff6cc" : "#d9b86c";
-          px(pxX, pxY, col);
-          if (p.size === 2 && blink > 0.4) {
-            px(pxX + 1, pxY, col);
-            px(pxX, pxY + 1, col);
-            px(pxX + 1, pxY + 1, col);
-          }
+          px(pxX, pxY, col, p.size, p.size);
         }
       }
 
-      drawPixelLeaf(cx - 5, baseY, -0.78, minDim * 0.36, minDim * 0.075, baseSway * 0.8);
-      drawPixelLeaf(cx + 5, baseY,  0.78, minDim * 0.36, minDim * 0.075, baseSway * 0.8);
-      drawPixelLeaf(cx - 2, baseY, -0.35, minDim * 0.42, minDim * 0.085, baseSway * 0.95);
-      drawPixelLeaf(cx + 2, baseY,  0.35, minDim * 0.42, minDim * 0.085, baseSway * 0.95);
-      drawPixelLeaf(cx,     baseY,  0.00, minDim * 0.46, minDim * 0.09,  baseSway);
+      // Dengeli yapraklar (buketin arkasında ve yanında)
+      drawPixelLeaf(cx - 14 * scale, baseY + 10 * scale, -0.78, 165 * scale, 26 * scale, baseSway * 0.8);
+      drawPixelLeaf(cx + 14 * scale, baseY + 10 * scale,  0.78, 165 * scale, 26 * scale, baseSway * 0.8);
+      drawPixelLeaf(cx - 8 * scale,  baseY + 14 * scale, -0.42, 195 * scale, 28 * scale, baseSway * 0.95);
+      drawPixelLeaf(cx + 8 * scale,  baseY + 14 * scale,  0.42, 195 * scale, 28 * scale, baseSway * 0.95);
+      drawPixelLeaf(cx,              baseY + 16 * scale,  0.00, 210 * scale, 30 * scale, baseSway);
 
+      // Saplar ve büyük, belirgin çan çiçekler
       stems.forEach((s, idx) => {
-        const len = minDim * s.len * 1.45;
+        const len = s.len * scale;
         const sway = baseSway + Math.sin(time * 1.8 + idx) * 0.03;
         const tipX = cx + Math.sin(s.angle + sway) * len;
         const tipY = baseY - Math.cos(s.angle + sway) * len;
         const ctrlX = cx + Math.sin(s.angle * 0.55 + sway * 0.4) * (len * 0.55);
         const ctrlY = baseY - Math.cos(s.angle * 0.55 + sway * 0.4) * (len * 0.55);
 
+        const stemW = Math.max(2, scale * 2.2);
         for (let i = 0; i <= 60; i++) {
           const f = i / 60;
           const inv = 1 - f;
           const sx = inv * inv * cx + 2 * inv * f * ctrlX + f * f * tipX;
           const sy = inv * inv * baseY + 2 * inv * f * ctrlY + f * f * tipY;
-          px(sx, sy, STEM_PALETTE[f > 0.65 ? 2 : f > 0.3 ? 1 : 0]);
-          px(sx + 1, sy, STEM_PALETTE[0]);
+          px(sx, sy, STEM_PALETTE[f > 0.65 ? 2 : f > 0.3 ? 1 : 0], stemW, stemW);
         }
 
         for (let i = 0; i < s.bells; i++) {
-          const frac = 0.32 + (i / Math.max(1, s.bells - 1)) * 0.64;
+          const frac = 0.28 + (i / Math.max(1, s.bells - 1)) * 0.68;
           const inv = 1 - frac;
           const bx = inv * inv * cx + 2 * inv * frac * ctrlX + frac * frac * tipX;
           const by = inv * inv * baseY + 2 * inv * frac * ctrlY + frac * frac * tipY;
@@ -294,15 +293,15 @@
           const wave = 0.5 + 0.5 * Math.sin(time * 2.5 - i * 0.55 - s.delay * 2);
           const glow = Math.min(1, wave * 0.72 + pulse * 0.6);
 
-          px(bx + side * 2, by, STEM_PALETTE[2]);
-          px(bx + side * 4, by + 1, STEM_PALETTE[2]);
-          drawPixelBell(bx + side * 7, by + 4, glow, side < 0);
+          px(bx + side * 6 * scale, by, STEM_PALETTE[2], stemW, stemW);
+          drawPixelBell(bx + side * 14 * scale, by + 10 * scale, glow, side < 0);
         }
       });
 
-      drawPixelLeaf(cx - 8, baseY + 2, -0.52, minDim * 0.28, minDim * 0.06, baseSway * 1.15);
-      drawPixelLeaf(cx + 8, baseY + 2,  0.52, minDim * 0.28, minDim * 0.06, baseSway * 1.15);
-      drawPixelRibbon(cx, baseY - 6);
+      // Ön küçük yapraklar ve fiyonk
+      drawPixelLeaf(cx - 18 * scale, baseY + 18 * scale, -0.58, 125 * scale, 18 * scale, baseSway * 1.15);
+      drawPixelLeaf(cx + 18 * scale, baseY + 18 * scale,  0.58, 125 * scale, 18 * scale, baseSway * 1.15);
+      drawPixelRibbon(cx, baseY + 8 * scale);
 
       requestAnimationFrame(render);
     }
